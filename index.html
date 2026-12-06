@@ -286,6 +286,8 @@ body.px .cfig img,body.px .dfig img,body.px .mdemo img{image-rendering:pixelated
 #beatDots i.on{background:#fff;box-shadow:0 0 1.4vmin #fff}
 .mdemo{position:absolute;right:2.4vmin;bottom:2.4vmin;width:15vmin;height:20vmin;z-index:6;background:rgba(5,10,30,.62);border-radius:2vmin;border:.3vmin solid rgba(95,216,255,.55)}
 .mdemo img{position:absolute;inset:8%;width:84%;height:84%;object-fit:contain}
+.mdemo{padding-bottom:2.6vmin}
+.mdemo .mn{position:absolute;left:0;right:0;bottom:.5vmin;text-align:center;font-size:max(9px,1.45vmin);opacity:.92;text-shadow:0 .2vmin .6vmin #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 .6vmin}
 .medName{position:absolute;left:50%;top:5vmin;transform:translateX(-50%);z-index:7;font-family:var(--en);font-size:max(26px,8vmin);color:#fff;text-align:center;line-height:1;white-space:nowrap;
   text-shadow:0 0 2vmin #5fd8ff,0 .5vmin 0 rgba(0,0,0,.45);animation:medName 2.2s ease-out forwards;pointer-events:none}
 .medName small{display:block;font-family:var(--ja,inherit);font-size:.42em;margin-top:.8vmin}
@@ -1348,12 +1350,12 @@ function buildProgram(min){
   const ups=shuffle(pool.filter(k=>MOVES[k].part==='leg')), downs=shuffle(pool.filter(k=>MOVES[k].part==='cardio'));
   let ui=0,di=0;
   while(est<total-22){
-    if(medN<medAt.length && est>=total*medAt[medN]){ medN++; // アフリカ式メドレー：カードは最初の1回だけ。あとは止まらずに次の動きへ
-      blocks.push({kind:'text',big:'AFRICAN HIIT!',sub:'止まらずに '+MED.length+'つ 続けるよ',beats:4,say:'African HIIT! Non stop!'}); est+=2;
+    if(medN<medAt.length && est>=total*medAt[medN]){ medN++; // アフリカ式メドレー：動きが変わるときは必ず大きなカードで説明してから入る
+      blocks.push({kind:'text',big:'AFRICAN HIIT!',sub:MED.length+'つ 続けていくよ',beats:4,say:'African HIIT!'}); est+=2;
       shuffle(MED.slice()).forEach((k,i)=>{ const mv=MOVES[k], NS=mv.gap<.7?6:3, sc=chainFor(k,NS,used);
-        if(i===0) blocks.push({kind:'card',move:k});
-        sc.forEach((o,j)=>blocks.push(Object.assign({kind:'scene',move:k,med:1,medStart:i>0&&j===0},o)));
-        est+=(i===0?2:0)+sc.length*HITS*Math.max(.47,mv.gap*.95); });
+        blocks.push({kind:'card',move:k});
+        sc.forEach(o=>blocks.push(Object.assign({kind:'scene',move:k,med:1},o)));
+        est+=2+sc.length*HITS*Math.max(.47,mv.gap*.95); });
       continue; }
     if(bossN<bossAt.length && est>=total*bossAt[bossN]){ bossN++;
       const bk=pick(all);
@@ -1446,8 +1448,7 @@ function render(b){
     const c=SC[b.scene]; L.classList.add('sceneL', P.cont ? 'in-cut' : pick(IN)); L.style.background=`radial-gradient(ellipse at 50% 40%,${c.bg} 0%,${shade(c.bg,-.14)} 100%)`;
     const mv=moveOf(b.move);
     L.innerHTML=`<div class="cam"><div class="bgpat"></div><div class="floor"></div><div class="belt"></div></div><div class="ring"></div><img class="strk a" alt=""><img class="strk b" alt=""><div class="bigcue"></div><div class="flash"></div>`;
-    if(b.med){ const md=document.createElement('div'); md.className='mdemo'; md.innerHTML=poseImgs(b.move); L.appendChild(md);
-      if(b.medStart){ const nm=document.createElement('div'); nm.className='medName'; nm.innerHTML=`${mv.en}<small>${esc(mv.ja)}</small>`; L.appendChild(nm); setTimeout(()=>say(mv.say),Math.max(0,(P.lead+.3)*CLOCK.spb*1000)); } } // 声は1回目の当たりのあとに（声の準備で画面が止まり、当たりがおくれるため）
+    if(img('pose_'+b.move+'_b')){ const md=document.createElement('div'); md.className='mdemo'; md.innerHTML=poseImgs(b.move)+`<span class="mn">${esc(mv.ja)}</span>`; L.appendChild(md); } // 声は1回目の当たりのあとに（声の準備で画面が止まり、当たりがおくれるため）
     buildScene(b,L);
     for(let i=0;i<HITS;i++) $('#beatDots').appendChild(document.createElement('i'));
     $('#tag').textContent=moveOf(b.move).en;
@@ -1477,7 +1478,7 @@ function tick(){
     if(P.waitStart){ if(bn>=-.02){ P.waitStart=false; nextBlock(); } }
     else{
       const b=P.blocks[P.i], local=bn-P.blockStart;
-      if(b.kind==='scene'){ if(b.med) try{ demoFrame(P.el.querySelector('.mdemo'),moveOf(b.move),local-P.lead,P.per); }catch(e){} try{ sceneFrame(b,local-P.lead); }catch(e){ (P.ferr=P.ferr||[]).push(String(e)); console.warn(e); } try{ sceneSound(b,beatSnd()-P.blockStart-P.lead); }catch(e){} }
+      if(b.kind==='scene'){ try{ demoFrame(P.el.querySelector('.mdemo'),moveOf(b.move),local-P.lead,P.per); }catch(e){} try{ sceneFrame(b,local-P.lead); }catch(e){ (P.ferr=P.ferr||[]).push(String(e)); console.warn(e); } try{ sceneSound(b,beatSnd()-P.blockStart-P.lead); }catch(e){} }
       else if(b.kind==='card') cardFrame(bn);
       countFrame(bn); countSound(); try{ nextPreSound(); }catch(e){}
       const pb=bn-Math.floor(bn); $('#stage').style.setProperty('--pulse',Math.max(0,1-pb*4).toFixed(3));
