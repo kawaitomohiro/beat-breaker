@@ -1108,6 +1108,23 @@ const BUILTIN=(window.BUILTIN_MUSIC||[]).map(m=>Object.assign({builtin:true,cool
 function loadScript(src){ return new Promise((res,rej)=>{ const sc=document.createElement('script'); sc.src=src; sc.onload=res; sc.onerror=rej; document.head.appendChild(sc); }); }
 // 曲のデータは分けて読む（1曲ぶんを一度に読むと、その間 画面が0.7秒ほど止まるため）
 const MUSDIR=window.LF_MUSDIR||'音楽/曲_';
+// 最初に流す曲のデータだけ、ホームにいる間に先に読む（押してすぐ鳴るように）
+let PRELOADED=false;
+async function preloadFirstTrack(){
+  if(PRELOADED) return; PRELOADED=true;
+  try{
+    const list=TRACKS.filter(t=>t.builtin&&!S.trackOff.includes(t.id)&&!t.cool);
+    let t=null;
+    if(S.warm!==false) t=list.find(x=>/warm/i.test(x.name||''));
+    if(!t) t=list[0];
+    if(!t||!t.key) return;
+    window.LF_MUSIC=window.LF_MUSIC||{}; if(LF_MUSIC[t.key]) return;
+    let n=0;
+    try{ await loadScript(MUSDIR+t.key+'_p0.js'); n=(window.LF_MUSIC_N||{})[t.key]||1; }catch(e){ return; }
+    for(let i=1;i<n;i++){ await new Promise(r=>setTimeout(r,80)); await loadScript(MUSDIR+t.key+'_p'+i+'.js'); }
+    LF_MUSIC[t.key]=((window.LF_MUSIC_P||{})[t.key]||[]).join('');
+  }catch(e){}
+}
 async function builtinData(t){ window.LF_MUSIC=window.LF_MUSIC||{};
   if(!LF_MUSIC[t.key]){
     let n=0;
@@ -2290,7 +2307,7 @@ function renderHome(){
     else S.off = S.off.includes(k)? S.off.filter(x=>x!==k) : [...S.off,k];
     save();renderHome();});
   $('#movesSub').textContent = mine? '自分で選ぶ（押すと入る／外れる）' : '入れる動き（押すと外す）';
-  renderMe(); applyCostume();
+  renderMe(); applyCostume(); setTimeout(()=>{ try{ preloadFirstTrack(); }catch(e){} },1200);
   renderTracks();
   $$('[data-snd]').forEach(b=>b.classList.toggle('off',!S[b.dataset.snd]));
   $('#btnWarm').classList.toggle('off',S.warm===false); $('#vol').value=S.vol;
