@@ -135,6 +135,9 @@ body.px .cfig img,body.px .dfig img,body.px .mdemo img{image-rendering:pixelated
 .warmL .wmas{position:absolute;right:6vmin;bottom:18vh;width:17vmin;height:17vmin;z-index:3;transition:none}
 .warmL .wmas img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 .6vmin 1vmin rgba(0,0,0,.45))}
 .coolL .wveil{background:linear-gradient(180deg,rgba(6,6,24,.72) 0%,rgba(6,6,24,.34) 34%,rgba(6,6,24,.42) 64%,rgba(6,6,24,.86) 100%)}
+.warmL .wcnt{position:absolute;left:0;right:0;bottom:17vh;z-index:4;display:flex;gap:2.6vmin;justify-content:center;align-items:center}
+.warmL .wcnt span{font-family:var(--num);font-size:max(16px,3.4vmin);width:6.4vmin;height:6.4vmin;line-height:6.4vmin;text-align:center;border-radius:50%;background:rgba(6,10,28,.45);border:.25vmin solid rgba(255,255,255,.22);opacity:.45}
+.warmL .wcnt span.on{opacity:1;background:rgba(95,216,255,.9);color:#05203a;border-color:#fff;box-shadow:0 0 2.6vmin var(--glow)}
 .warmL .wtxt{position:absolute;left:0;right:0;bottom:5vh;z-index:3;text-align:center;padding:0 4vmin}
 .warmL .wtxt .big{font-size:min(9vw,8vmin);line-height:1;text-shadow:0 0 2vmin var(--glow),0 .4vmin 1vmin rgba(0,0,0,.7)}
 .warmL .wtxt .sub{font-size:max(13px,2.4vmin);margin-top:1vmin;text-shadow:0 .3vmin .9vmin rgba(0,0,0,.85)}
@@ -542,20 +545,20 @@ const SETS={
 const setNow=()=>SETS[S.set]||SETS.omakase;
 // ウォームアップ（最初にゆっくり体をあたためる）。cyc＝1回にかける拍・mas＝いっしょに動くゆるキャラ
 const WARMUP=[
-  {k:'w_breath',  en:'DEEP BREATH', ja:'深呼吸',     sub:'4つで吸って 4つではく',     cyc:4, beats:16, mas:'wm_breath',   say:'Deep breath.'},
-  {k:'w_shoulder',en:'SHOULDER',    ja:'肩を回す',   sub:'ひじで大きく丸をかく',       cyc:2, beats:16, mas:'wm_shoulder', say:'Shoulder rolls.'},
-  {k:'w_side',    en:'SIDE REACH',  ja:'体を横へ',   sub:'片手を上げて ゆっくり横へ',   cyc:4, beats:16, mas:'wm_side',     say:'Side reach.'},
-  {k:'w_hip',     en:'HIP CIRCLE',  ja:'腰を回す',   sub:'手は腰。おしりで丸をかく',    cyc:2, beats:16, mas:'wm_hip',      say:'Hip circles.'},
-  {k:'w_march',   en:'SLOW MARCH',  ja:'足ぶみ',     sub:'ゆっくり ひざを上げる',       cyc:1, beats:16, mas:'wm_march',    say:'Slow march.'},
-  {k:'w_twist',   en:'WAIST TWIST', ja:'体をひねる', sub:'手は胸の前。ゆっくり左右へ', cyc:2, beats:16, mas:'wm_heel',     say:'Waist twist.'},
+  {k:'w_breath',  en:'DEEP BREATH', ja:'深呼吸',     sub:'1・2で吸って 3・4ではく',     step:2, beats:24, mas:'wm_breath',   say:'Deep breath.'},
+  {k:'w_shoulder',en:'SHOULDER',    ja:'肩を回す',   sub:'1で前 3で後ろ ひじで丸をかく', step:1, beats:16, mas:'wm_shoulder', say:'Shoulder rolls.'},
+  {k:'w_side',    en:'SIDE REACH',  ja:'体を横へ',   sub:'1・2で倒して 3・4でもどす',   step:2, beats:24, mas:'wm_side',     say:'Side reach.'},
+  {k:'w_hip',     en:'HIP CIRCLE',  ja:'腰を回す',   sub:'1で右 3で左 おしりで丸をかく', step:1, beats:16, mas:'wm_hip',      say:'Hip circles.'},
+  {k:'w_march',   en:'SLOW MARCH',  ja:'足ぶみ',     sub:'1で左ひざ 3で右ひざ',         step:1, beats:16, mas:'wm_march',    say:'Slow march.'},
+  {k:'w_twist',   en:'WAIST TWIST', ja:'体をひねる', sub:'1で左 3で右 手は胸の前',      step:1, beats:16, mas:'wm_heel',     say:'Waist twist.'},
 ];
 const warmList=min=> (S.warm===false?[]:WARMUP.slice(0, min<=3?4:6).filter(w=>img('pose_'+w.k+'_b')));
 // 整理運動（最後にゆっくりのばす）
 const STRETCH=[
-  {k:'s_reach', en:'REACH UP',  ja:'せのび',     sub:'両手を上へ ぐーっと のばす',  cyc:4, beats:16, mas:'wm_breath',   say:'Reach up.'},
-  {k:'s_side',  en:'SIDE BEND', ja:'体を横へ',   sub:'片手を上げて 体を横にたおす', cyc:4, beats:16, mas:'wm_side',     say:'Side bend.'},
-  {k:'s_fold',  en:'FOLD',      ja:'前にたおす', sub:'ひざを少しゆるめて 前へ',    cyc:4, beats:16, mas:'wm_hip',      say:'Fold forward.'},
-  {k:'s_breath',en:'BREATHE',   ja:'深呼吸',     sub:'鼻から吸って 口からはく',    cyc:4, beats:16, mas:'wm_shoulder', say:'Breathe.'},
+  {k:'s_reach', en:'REACH UP',  ja:'せのび',     sub:'1・2でのばして 3・4でゆるめる', step:2, beats:24, mas:'wm_breath',   say:'Reach up.'},
+  {k:'s_side',  en:'SIDE BEND', ja:'体を横へ',   sub:'1・2で倒して 3・4でもどす',     step:2, beats:24, mas:'wm_side',     say:'Side bend.'},
+  {k:'s_fold',  en:'FOLD',      ja:'前にたおす', sub:'1・2で前へ 3・4でもどす',       step:2, beats:24, mas:'wm_hip',      say:'Fold forward.'},
+  {k:'s_breath',en:'BREATHE',   ja:'深呼吸',     sub:'1・2で吸って 3・4ではく',       step:2, beats:24, mas:'wm_shoulder', say:'Breathe.'},
 ];
 const BYE = {en:'SAY BYE', ja:'バイバイ', s1:'← 左へ手をふる', s2:'右へ手をふる →', gap:.95, say:'Say bye!', scenes:['g_board','g_train','g_wiper','g_ship','g_sunset','catwave','g_curtain'], alt:true};
 // type: tog＝打つたびに反応の絵 / fin＝最後の1回で大きく変わる（それまでは揺れる） / grow＝だんだん大きくなり最後に変わる
@@ -1497,6 +1500,7 @@ function render(b){
     const bg=b.bg&&img(b.bg);
     L.innerHTML=`${bg?`<div class="wbg" style="background-image:url(${bg})"></div>`:''}<div class="wveil"></div>
       <div class="wnum">${b.n} / ${b.of}</div>
+      <div class="wcnt"><span>1</span><span>2</span><span>3</span><span>4</span></div>
       <div class="wfig">${poseImgs(w.k)}</div>
       ${img(w.mas+'_n')?`<div class="wmas"><img class="mn" src="${img(w.mas+'_n')}" alt=""><img class="mh" src="${img(w.mas+'_h')||img(w.mas+'_n')}" alt=""></div>`:''}
       <div class="wtxt"><div class="big neon">${w.en}</div><div class="sub ja">${esc(w.ja)}　${esc(w.sub)}</div></div>`;
@@ -1556,19 +1560,29 @@ function tick(){
 }
 // ウォームアップ：ゆっくりした拍で見本とゆるキャラが同じ動きをする
 const WMV={alt:true};
+// 1・2・3・4 で絵が1つずつ変わる（1＝かまえ 2＝とちゅう 3＝いちばん 4＝とちゅう）
+const WSEQ=[0,1,2,1];
 function warmFrame(b,local){
-  const L=P.el, cyc=b.wu.cyc||2;
+  const L=P.el, w=b.wu, step=w.step||1;
+  const c=Math.floor(Math.max(0,local)/step), idx=((c%4)+4)%4, ph=(Math.max(0,local)/step)-c;
   const box=L.querySelector('.wfig');
-  demoFrame(box, WMV, local, cyc);
-  // いちばん濃い1枚だけ残す（半分ずつ出ると二重に見えるため）
-  if(box){ const im=[...box.querySelectorAll('img')]; let top=im[0], mx=-1;
-    im.forEach(x=>{ const o=+(x.style.opacity||1); if(o>mx){ mx=o; top=x; } });
-    im.forEach(x=>{ x.style.opacity = x===top?1:0; }); }
+  if(box){ const im=[...box.querySelectorAll('img')]; const want=Math.min(WSEQ[idx],im.length-1);
+    im.forEach((x,i)=>{ x.style.opacity = i===want?1:0; });
+    const pop=Math.max(0,1-ph*4);
+    im.forEach(x=>{ x.style.transformOrigin='50% 100%'; x.style.transform=`scale(${(1+.035*pop).toFixed(3)})`; });
+    box.style.filter=`drop-shadow(0 0 ${(1.4+1.6*pop).toFixed(2)}vmin rgba(95,216,255,.55))`; }
+  // 数字（1234）
+  const cn=L.querySelector('.wcnt');
+  if(cn && cn.dataset.i!==String(idx)){ cn.dataset.i=String(idx);
+    [...cn.children].forEach((e,i)=>e.classList.toggle('on',i===idx));
+    const el=cn.children[idx]; if(el){ el.getAnimations().forEach(a=>a.cancel());
+      el.animate([{transform:'scale(1.55)',opacity:1},{transform:'scale(1)',opacity:1}],{duration:260,easing:'cubic-bezier(.2,1.4,.4,1)'}); }
+    try{ sfx(idx===0?'ding':'tick'); }catch(e){}
+  }
   const m=L.querySelector('.wmas'); if(!m) return;
-  const hf=local/cyc, k=Math.floor(hf), ph=hf-k, on=((k%2)+2)%2===1;
-  const n=m.querySelector('.mn'), h=m.querySelector('.mh');
+  const n=m.querySelector('.mn'), h=m.querySelector('.mh'), on=(idx===1||idx===2);
   n.style.opacity=on?0:1; h.style.opacity=on?1:0;
-  const pop=Math.max(0,1-ph*3);
+  const pop=Math.max(0,1-ph*4);
   m.style.transform=`translateY(${(-2.2*pop).toFixed(2)}vmin) scale(${(1+.05*pop).toFixed(3)})`;
 }
 // カード：拍ごとに手の絵が前へ出る＋3・2・1・GO
