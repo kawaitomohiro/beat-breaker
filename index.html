@@ -1455,7 +1455,7 @@ function nextBlock(){
     // 当たりは必ず拍ちょうど。場面は1回目の当たりの「半回分前」に始める（リングが縮むのが見える）
     P.per=beatsPer(moveOf(b.move)); P.cont = P.i>0 && P.blocks[P.i-1].kind==='scene';
     P.lead = P.cont ? P.per/2 : leadFor(P.per); // 前も場面なら、前の最後の当たりからちょうど1回分で1回目
-    const h0=Math.ceil(s0+P.lead-1e-6); s0=h0-P.lead; P.blockBeats=P.lead+(HITS-1)*P.per+P.per/2;
+    const h0=Math.ceil(s0+P.lead-1e-6); s0=h0-P.lead; P.blockBeats=P.lead+(HITS-1)*P.per+(b.pat==='boss'&&b.bossI===3?Math.max(4,P.per/2):P.per/2); // ボスのとどめのあとは、こわれた姿を4拍見せる
     if(P.countTarget && Math.abs(h0-P.countTarget)>.01){ (P.ctLost=P.ctLost||[]).push([P.i,h0,P.countTarget,P.per,P.lead,+s0.toFixed(3),+CLOCK.spb.toFixed(3)].join(',')); P.countTarget=0; } // カードを飛ばしたときは数えない
   }else if(b.kind==='card'){
     // 名前カード：見本を2回以上見せ、3・2・1 のあと「GO!」が最初の当たりとぴったり重なるように長さを決める
@@ -1806,19 +1806,20 @@ const PAT={
       S.cam.appendChild(el); S.wel=el; S.sqi=[...el.children];
       S.L.querySelector('.bgpat').style.display='none'; S.main={el,ratio:16/9,geo:null,dx:0};
       if(!P.boss||S.bossI===0) P.boss={hp:16,max:16,k:bk};
-      S.stage=Math.min(3,Math.floor((P.boss.max-P.boss.hp)/4));
+      P.boss.hp=P.boss.max-S.bossI*HITS;
+      S.stage=bossStage(P.boss);
       S.sqi[S.stage].style.visibility='visible'; S.sqi[S.stage].style.zIndex=1;
       const bar=document.createElement('div'); bar.className='hpbar';
       bar.innerHTML='<b>'+(b.ja||'BOSS')+'</b><div class="hp"><i></i></div><span>'+P.boss.hp+'</span>';
       S.L.appendChild(bar); S.bar=bar; bar.querySelector('i').style.width=(P.boss.hp/P.boss.max*100)+'%';
       S.snd=[0,1,2,3].map(k=>[b.sf]); if(S.bossI===3) S.snd[3]=[b.sf,'boom'];
       S.lastB=S.bossI===3; },
-    hit(S,k,local){ S.hitAt=local; P.boss.hp=Math.max(0,P.boss.hp-1);
+    hit(S,k,local){ S.hitAt=local; P.boss.hp=Math.max(0,P.boss.max-(S.bossI*HITS+k+1)); // 何発目かで決める（1発ぬけても、とどめで必ず0になる）
       const p=P.boss.hp/P.boss.max, i=S.bar.querySelector('i');
       i.style.width=(p*100)+'%';
       i.style.background= p<.3?'linear-gradient(90deg,#ff5f6d,#ffb199)' : p<.6?'linear-gradient(90deg,#ffcc33,#ff8a00)' : 'linear-gradient(90deg,#5fd8ff,#b06bff)';
       S.bar.querySelector('span').textContent=P.boss.hp;
-      const st=Math.min(3,Math.floor((P.boss.max-P.boss.hp)/4));
+      const st=bossStage(P.boss);
       if(st!==S.stage){ const o=S.sqi[S.stage], n=S.sqi[st]; o.style.visibility='hidden'; o.style.zIndex=0; n.style.visibility='visible'; n.style.zIndex=1; S.stage=st; burstAt(.5,.45,80); }
       if(P.boss.hp===0){ S.keep=true; burstAt(.5,.4,220); confetti(200); sfx('fanfare'); P.bossWin=(P.bossWin||0)+1;
         if(!SEEN['boss:'+P.boss.k]) { SEEN['boss:'+P.boss.k]=1; seenSave(); } }
@@ -2002,6 +2003,8 @@ function pause(on){
 $('#btnPause').onclick=()=>pause(true);
 $('#btnResume').onclick=()=>pause(false);
 $('#btnQuit').onclick=async()=>{ const v=await ask('やめますか？\nここまでの分は記録に残ります。',[['やめる',true,'dan'],['つづける',false,'pri']]); if(v){ $('#pauseLay').classList.remove('on'); P.pausedMs+=performance.now()-P.pauseAt; P.paused=false; if(AC)AC.resume(); endPlay(false);} else $('#btnResume').focus(); };
+// ボスの絵の段：6回目・11回目で傷つき、こわれた絵（3）は体力が0になったときだけ
+function bossStage(o){ return o.hp<=0?3:Math.min(2,Math.floor((o.max-o.hp)*3/16)); }
 function skip(){ if(current==='play'&&P&&!P.paused&&!P.waitStart){ P.countTarget=0; P.blockStart=Math.ceil(beatNow())-P.blockBeats; } }
 
 /* ================= 終わり ================= */
