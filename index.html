@@ -415,7 +415,7 @@ body.px .cfig img,body.px .dfig img,body.px .mdemo img{image-rendering:pixelated
       <div class="row">
         <button class="chip" id="btnAddMusic">＋ 音楽を入れる</button>
         <button class="chip" id="btnCal">音と画面のずれ</button>
-        <button class="chip" id="btnWarm">ウォームアップ</button><button class="chip" data-snd="voice">読み上げ</button>
+        <button class="chip" data-snd="voice">読み上げ</button>
         <button class="chip" data-snd="se">効果音</button>
         <label class="vol">音量 <input type="range" id="vol" min="0" max="100"></label>
       </div>
@@ -543,16 +543,6 @@ const SETS={
   easy:   {en:'EASY',        ja:'軽め',          sub:'ゆっくり・休み多め',     keys:['punch','chop','push','squat','hooray','spulse','kick','throw','march','toe'],med:false,rest:1},
 };
 const setNow=()=>SETS[S.set]||SETS.omakase;
-// ウォームアップ（最初にゆっくり体をあたためる）。cyc＝1回にかける拍・mas＝いっしょに動くゆるキャラ
-const WARMUP=[
-  {k:'w_breath',  en:'DEEP BREATH', ja:'深呼吸',     sub:'1・2で吸って 3・4ではく',     step:2, beats:24, mas:'wm_breath',   say:'Deep breath.'},
-  {k:'w_shoulder',en:'SHOULDER',    ja:'肩を回す',   sub:'1で前 3で後ろ ひじで丸をかく', step:1, beats:16, mas:'wm_shoulder', say:'Shoulder rolls.'},
-  {k:'w_side',    en:'SIDE REACH',  ja:'体を横へ',   sub:'1・2で倒して 3・4でもどす',   step:2, beats:24, mas:'wm_side',     say:'Side reach.'},
-  {k:'w_hip',     en:'HIP CIRCLE',  ja:'腰を回す',   sub:'1で右 3で左 おしりで丸をかく', step:1, beats:16, mas:'wm_hip',      say:'Hip circles.'},
-  {k:'w_march',   en:'SLOW MARCH',  ja:'足ぶみ',     sub:'1で左ひざ 3で右ひざ',         step:1, beats:16, mas:'wm_march',    say:'Slow march.'},
-  {k:'w_twist',   en:'WAIST TWIST', ja:'体をひねる', sub:'1で左 3で右 手は胸の前',      step:1, beats:16, mas:'wm_heel',     say:'Waist twist.'},
-];
-const warmList=min=> (S.warm===false?[]:WARMUP.slice(0, min<=3?4:6).filter(w=>img('pose_'+w.k+'_b')));
 // 整理運動（最後にゆっくりのばす）
 const STRETCH=[
   {k:'s_reach', en:'REACH UP',  ja:'せのび',     sub:'1・2でのばして 3・4でゆるめる', step:2, beats:24, mas:'wm_breath',   say:'Reach up.'},
@@ -1097,7 +1087,7 @@ const HITS = 4; // 1場面で何回反応するか（元の動画の「1つの�
 
 /* ================= 保存 ================= */
 const KEY='lazyFriends_v2';
-const DEF={lat:0,len:5,set:'omakase',hard:'normal',rate:1,warm:true,myset:[],voice:true,se:true,vol:80,off:[],trackOff:[],rec:{sessions:0,seconds:0,hits:0,streak:0,best:0,lastDate:'',exp:0,days:{},moveHits:{},setDone:{},lenDone:{},hour:{},badges:{},costume:'ice',daily:{date:'',list:[],done:[]},best1day:0}};
+const DEF={lat:0,len:5,set:'omakase',hard:'normal',rate:1,myset:[],voice:true,se:true,vol:80,off:[],trackOff:[],rec:{sessions:0,seconds:0,hits:0,streak:0,best:0,lastDate:'',exp:0,days:{},moveHits:{},setDone:{},lenDone:{},hour:{},badges:{},costume:'ice',daily:{date:'',list:[],done:[]},best1day:0}};
 let S=(()=>{try{const d=JSON.parse(localStorage.getItem(KEY));if(d)return Object.assign(structuredClone(DEF),d,{rec:Object.assign({},DEF.rec,d.rec)});}catch(e){}return structuredClone(DEF);})();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
 // 音楽は大きいので IndexedDB に入れる
@@ -1113,15 +1103,17 @@ function loadScript(src){ return new Promise((res,rej)=>{ const sc=document.crea
 // 曲のデータは分けて読む（1曲ぶんを一度に読むと、その間 画面が0.7秒ほど止まるため）
 const MUSDIR=window.LF_MUSDIR||'音楽/曲_';
 // 最初に流す曲のデータだけ、ホームにいる間に先に読む（押してすぐ鳴るように）
+// 本番で流す曲：おわりの曲と、ゆっくりした Warm-Up Groove は入れない（それしか選んでいないときだけ流す）
+function playTracks(){ const a=TRACKS.filter(t=>!S.trackOff.includes(t.id)&&!t.cool), b=a.filter(t=>!(t.builtin&&/warm/i.test(t.name||''))); return b.length?b:a; }
+// 最初の曲は、125拍より速い曲から選ぶ
+let FIRST_ID=null;
+function firstPick(list){ const f=list.filter(t=>(t.bpm||0)>=125); return pick(f.length?f:list); }
 let PRELOADED=false;
 async function preloadFirstTrack(){
   if(PRELOADED) return; PRELOADED=true;
   try{
-    const list=TRACKS.filter(t=>t.builtin&&!S.trackOff.includes(t.id)&&!t.cool);
-    let t=null;
-    if(S.warm!==false) t=list.find(x=>/warm/i.test(x.name||''));
-    if(!t) t=list[0];
-    if(!t||!t.key) return;
+    const t=firstPick(playTracks());
+    if(!t||!t.key) return; FIRST_ID=t.id;
     window.LF_MUSIC=window.LF_MUSIC||{}; if(LF_MUSIC[t.key]) return;
     let n=0;
     try{ await loadScript(MUSDIR+t.key+'_p0.js'); n=(window.LF_MUSIC_N||{})[t.key]||1; }catch(e){ return; }
@@ -1233,13 +1225,9 @@ function analyze(buf,bpmHint){
 async function decode(t){ audio(); if(t._buf) return t._buf; const data=t.builtin? await builtinData(t) : t.data.slice(0); t._buf=await AC.decodeAudioData(data); return t._buf; }
 async function clockStart(){
   audio(); clockStop(); CLOCK.baseBeat=0;
-  CLOCK.queue=shuffle(TRACKS.filter(t=>!S.trackOff.includes(t.id)&&!t.cool)); CLOCK.trackIdx=-1;
-  // ウォームアップがあるときは、ゆったりした曲（Warm-Up Groove か いちばん遅い曲）から始める
-  if(S.warm!==false && CLOCK.queue.length>1){
-    let i=CLOCK.queue.findIndex(t=>t.builtin&&/warm/i.test(t.name||''));
-    if(i<0){ let slow=1e9; CLOCK.queue.forEach((t,j)=>{ if((t.bpm||999)<slow){ slow=t.bpm||999; i=j; } }); }
-    if(i>0){ const t=CLOCK.queue.splice(i,1)[0]; CLOCK.queue.unshift(t); }
-  }
+  CLOCK.queue=shuffle(playTracks()); CLOCK.trackIdx=-1;
+  if(CLOCK.queue.length>1){ const t=CLOCK.queue.find(x=>x.id===FIRST_ID)||firstPick(CLOCK.queue); FIRST_ID=null;
+    CLOCK.queue=[t,...CLOCK.queue.filter(x=>x!==t)]; }
   if(CLOCK.queue.length) await firstTrack(); else builtInStart();
   clearInterval(CLOCK.watch); CLOCK.watch=setInterval(watchTrack,250);
 }
@@ -1395,15 +1383,9 @@ function buildProgram(min){
   const pool0=all.filter(k=>!MED.includes(k)), pool=pool0.length?pool0:all;
   const medAt= MED.length ? (min>=10&&HD.med>1?[.3,.68]:[.38]) : []; let medN=0;
   const bossAt= HD.boss? (min>=10&&HD.boss>1?[.45,.82]:[.8]) : []; let bossN=0; const bossUsed=[];
-  const WU=warmList(min), WBG=['wbg1_0','wbg1_1','wbg1_2','wbg1_3','wbg2_0','wbg2_1','wbg2_2','wbg2_3'].filter(k=>img(k));
   const blocks=[{kind:'text',big:'READY TO<br>BREAK IT?',sub:'さあ、今日もぶっ壊そう！',beats:8,say:'Ready to break it?'}];
-  if(WU.length){
-    blocks.push({kind:'text',big:"LET'S WARM UP!",sub:'まず ゆっくり 体をあたためよう',beats:4,say:"Let's warm up!"});
-    const bgs=shuffle(WBG);
-    WU.forEach((w,i)=>blocks.push({kind:'warm',wu:w,bg:bgs[i%(bgs.length||1)],beats:w.beats,say:w.say,n:i+1,of:WU.length}));
-    blocks.push({kind:'text',big:'HERE WE GO!',sub:'あたたまった！ここから本番',beats:4,say:'Here we go!'});
-  } else blocks.push({kind:'text',big:"LET'S GO!",sub:'さあ、はじめよう',beats:4,say:"Let's go!"});
-  const total=min*60; let est=10+WU.reduce((a,w)=>a+w.beats*.55,0), lastPart='', n=0, used={};
+  blocks.push({kind:'text',big:"LET'S GO!",sub:'さあ、はじめよう',beats:4,say:"Let's go!"});
+  const total=min*60; let est=10, lastPart='', n=0, used={};
   const ups=shuffle(pool.filter(k=>MOVES[k].part==='leg')), downs=shuffle(pool.filter(k=>MOVES[k].part==='cardio'));
   let ui=0,di=0;
   while(est<total-22){
@@ -2325,7 +2307,7 @@ function renderHome(){
   renderMe(); applyCostume(); setTimeout(()=>{ try{ preloadFirstTrack(); }catch(e){} },1200);
   renderTracks();
   $$('[data-snd]').forEach(b=>b.classList.toggle('off',!S[b.dataset.snd]));
-  $('#btnWarm').classList.toggle('off',S.warm===false); $('#vol').value=S.vol;
+  $('#vol').value=S.vol;
   const r=S.rec; $('#homeStats').innerHTML=st(r.streak,'日 連続')+st(r.sessions,'回 やった')+st(Math.round(r.seconds/60),'分 うごいた')
     ; $('#nudge').textContent=nudge();
   const on=TRACKS.filter(t=>!S.trackOff.includes(t.id)&&!t.cool).length;
@@ -2341,7 +2323,6 @@ function renderTracks(){
     if(b.dataset.a==='tog'){S.trackOff=S.trackOff.includes(id)?S.trackOff.filter(x=>x!==id):[...S.trackOff,id];save();renderHome();}
     else{const t=TRACKS.find(x=>x.id===id);const v=await ask('「'+t.name+'」をこのアプリから外しますか？\n（元のファイルは消えません）',[['外す',true,'dan'],['やめる',false,'pri']]);if(v){await idbDel(id);TRACKS=TRACKS.filter(x=>x.id!==id);renderHome();}}});
 }
-$('#btnWarm').onclick=()=>{ S.warm=(S.warm===false); save(); renderHome(); toast(S.warm===false?'ウォームアップなしで始めます':'最初にウォームアップを入れます'); };
 $('#btnFull2').onclick=toggleFull;
 $('#btnAddMusic').onclick=()=>$('#file').click();
 $('#file').onchange=async e=>{
